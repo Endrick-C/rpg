@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>D&D - Gerenciador de Personagens</title>
+</head>
+<body class="layout-boxed">
+    <script src="script.js"></script>
+    <!-- ===== TELA DE SELEÇÃO ===== -->
+    <div id="selection-screen">
+        <div class="selection-controls-bar">
+            <h1 class="main-title">🏰 Gerenciador de Personagens D&D</h1>
+            <div class="selection-controls-right">
+                <button onclick="exportAllCharacters()">💾 Backup Geral</button>
+                <button onclick="document.getElementById('importAllInput').click()">📂 Restaurar Backup</button>
+                <input type="file" id="importAllInput" style="display:none" onchange="importAllCharacters(event)">
+            </div>
+        </div>
+
+        <div class="character-grid" id="characterGrid">
+        </div>
+
+        <button class="add-char-btn" onclick="openCreateModal()">
+            <span style="font-size: 36px;">➕</span>
+            Criar Novo Personagem
+        </button>
+    </div>
+
+    <!-- ===== TELA DO PERSONAGEM ===== -->
+    <div id="character-screen">
+        <div class="character-controls-bar">
+            <div class="character-controls-left">
+                <button onclick="closeCharacter()">⬅️ Voltar</button>
+                <button onclick="toggleLayoutWidth()" id="layoutWidthBtn">↔️ Layout: Centralizado</button>
+            </div>
+            <div class="character-controls-right">
+                <button onclick="exportCurrentCharacter()">💾 Salvar JSON</button>
+                <button class="destructive" onclick="deleteCurrentCharacter()">🗑️ Excluir Personagem</button>
+            </div>
+        </div>
+
+        <div class="tabs-container">
+            <button class="tab-button active" onclick="openTab(event, 'ficha')">📜 Ficha do Personagem</button>
+            <button class="tab-button" onclick="openTab(event, 'grimorio')">📖 Lista de Magias</button>
+            <button class="tab-button" onclick="openTab(event, 'diario'); initWhiteboardOnce()">📓 Diário de Bordo</button>
+        </div>
+
+        <!-- ===== ABA FICHA ===== -->
+        <div id="ficha" class="tab-content active">
+            <div class="ficha-container">
+
+                <div class="ficha-header-dark resizable" id="fichaHeader">
+                    <div class="ficha-photo-box" id="photoBox" onclick="document.getElementById('photoInput').click()">
+                        <img id="photoImg" style="display:none;">
+                        <div id="photoPlaceholder" style="font-size: 40px; color: var(--accent-color);">📷</div>
+                        <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="uploadPhoto(event)">
+                    </div>
+                    <div class="ficha-header-info">
+                        <input type="text" id="charName" class="ficha-character-name-dark" placeholder="Nome do Personagem">
+                        <input type="text" id="playerName" class="ficha-player-name-sub" placeholder="Nome do Jogador">
+                        <div class="ficha-header-details">
+                            <div class="ficha-detail-item">
+                                <span class="ficha-detail-label">⚔️ Classe</span>
+                                <input type="text" id="charClass" placeholder="Classe">
+                            </div>
+                            <div class="ficha-detail-item">
+                                <span class="ficha-detail-label">🧬 Raça</span>
+                                <input type="text" id="charRace" placeholder="Raça">
+                            </div>
+                            <div class="ficha-detail-item">
+                                <span class="ficha-detail-label">📈 Nível</span>
+                                <input type="number" id="charLevel" value="1" min="1" max="20">
+                            </div>
+                            <div class="ficha-detail-item">
+                                <span class="ficha-detail-label">📜 Antecedente</span>
+                                <input type="text" id="charBackground" placeholder="Antecedente">
+                            </div>
+                            <div class="ficha-detail-item">
+                                <span class="ficha-detail-label">⚖️ Tendência</span>
+                                <input type="text" id="charAlignment" placeholder="Tendência">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ficha-content-grid">
+
+                    <div class="ficha-section-dark resizable">
+                        <h2 class="ficha-section-title-dark">📊 Atributos</h2>
+                        <div class="ficha-attributes-grid" id="attributesContainer"></div>
+
+                        <h2 class="ficha-section-title-dark" style="margin-top: 20px;">⚔️ Combate</h2>
+                        <div class="ficha-combat-compact">
+                            <div class="ficha-combat-item">
+                                <label class="ficha-combat-label">🛡️ CA</label>
+                                <input type="number" id="charAC" class="ficha-combat-input" value="10">
+                            </div>
+                            <div class="ficha-combat-item">
+                                <label class="ficha-combat-label">🏃 Vel.</label>
+                                <input type="number" id="charSpeed" class="ficha-combat-input" value="30">
+                            </div>
+                            <div class="ficha-combat-item">
+                                <label class="ficha-combat-label">🎓 Prof.</label>
+                                <input type="number" id="charProf" class="ficha-combat-input" value="2">
+                            </div>
+                            <div class="ficha-combat-item">
+                                <label class="ficha-combat-label">✨ Insp.</label>
+                                <input type="number" id="charInspiration" class="ficha-combat-input" value="0">
+                            </div>
+                        </div>
+
+                        <div class="ficha-hp-section-new">
+                            <div class="ficha-hp-header">
+                                <label class="ficha-hp-label">❤️ Pontos de Vida</label>
+                                <div class="ficha-hp-quick-buttons">
+                                    <button class="ficha-hp-btn-quick" onclick="modifyHP(-1)">−</button>
+                                    <button class="ficha-hp-btn-quick" onclick="modifyHP(1)">+</button>
+                                </div>
+                            </div>
+                            <div class="ficha-hp-bar-container">
+                                <div class="ficha-hp-bar" id="hpBar" style="width:100%; background-color:#10b981;"></div>
+                                <div class="ficha-hp-temp-bar" id="tempHPBar" style="width:0%;"></div>
+                                <button class="ficha-hp-display-fixed" onclick="toggleHPEdit()" title="Clique para editar PV">
+                                    <span id="hpDisplay">10 / 10</span>
+                                    <span id="tempHPDisplay" style="color:#eab308; margin-left:5px; display:none;">(+0)</span>
+                                </button>
+                            </div>
+                            <div id="hp-edit-panel" style="display:none; background:var(--bg-color); border:1px solid var(--border-color); border-radius:6px; padding:10px; margin-top:8px; gap:8px; flex-wrap:wrap; align-items:center;">
+                                <label style="font-size:12px; color:#94a3b8;">PV Atual:</label>
+                                <input type="number" id="hpCurEdit" style="width:70px; font-size:14px; text-align:center;" placeholder="0">
+                                <label style="font-size:12px; color:#94a3b8;">PV Máx:</label>
+                                <input type="number" id="hpMaxEdit" style="width:70px; font-size:14px; text-align:center;" placeholder="10">
+                                <button onclick="applyHPDirectEdit()" style="padding:4px 10px; font-size:12px;">✔ OK</button>
+                                <button onclick="document.getElementById('hp-edit-panel').style.display='none'" style="padding:4px 10px; font-size:12px;">❌</button>
+                            </div>
+                            <div class="ficha-damage-system">
+                                <div class="ficha-damage-input-group">
+                                    <input type="number" id="hpActionInput" class="ficha-damage-input" placeholder="Valor">
+                                    <button class="ficha-damage-btn ficha-damage-btn-damage" onclick="applyHPAction('damage')">Dano</button>
+                                    <button class="ficha-damage-btn ficha-damage-btn-heal" onclick="applyHPAction('heal')">Cura</button>
+                                    <button class="ficha-damage-btn ficha-damage-btn-temp" onclick="applyHPAction('temp')">Temp</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ficha-death-saves">
+                            <div class="death-save-row">
+                                <span class="death-save-label">Sucessos</span>
+                                <div class="death-save-dots">
+                                    <div class="death-dot death-dot-success" onclick="toggleDeathSave('success',0)"></div>
+                                    <div class="death-dot death-dot-success" onclick="toggleDeathSave('success',1)"></div>
+                                    <div class="death-dot death-dot-success" onclick="toggleDeathSave('success',2)"></div>
+                                </div>
+                            </div>
+                            <div class="death-save-row">
+                                <span class="death-save-label">Fracassos</span>
+                                <div class="death-save-dots">
+                                    <div class="death-dot death-dot-failure" onclick="toggleDeathSave('failure',0)"></div>
+                                    <div class="death-dot death-dot-failure" onclick="toggleDeathSave('failure',1)"></div>
+                                    <div class="death-dot death-dot-failure" onclick="toggleDeathSave('failure',2)"></div>
+                                </div>
+                            </div>
+                            <div class="death-saves-title">Testes Contra a Morte</div>
+                        </div>
+                    </div>
+
+                    <div class="ficha-section-dark resizable" style="min-height:400px;">
+                        <h2 class="ficha-section-title-dark">🎯 Perícias</h2>
+                        <div class="skills-wrapper">
+                            <div class="ficha-skills-list" id="skillsContainer"></div>
+                        </div>
+                    </div>
+
+                    <div class="ficha-section-dark resizable">
+                        <h2 class="ficha-section-title-dark">🧠 Personalidade & Características</h2>
+                        <div class="ficha-personality-fields">
+                            <div class="ficha-personality-item">
+                                <label class="ficha-personality-label">🎭 Traços Pessoais</label>
+                                <textarea id="traits" class="ficha-personality-textarea" placeholder="Traços..."></textarea>
+                            </div>
+                            <div class="ficha-personality-item">
+                                <label class="ficha-personality-label">🌟 Ideais</label>
+                                <textarea id="ideals" class="ficha-personality-textarea" placeholder="Ideais..."></textarea>
+                            </div>
+                            <div class="ficha-personality-item">
+                                <label class="ficha-personality-label">🔗 Laços</label>
+                                <textarea id="bonds" class="ficha-personality-textarea" placeholder="Laços..."></textarea>
+                            </div>
+                            <div class="ficha-personality-item">
+                                <label class="ficha-personality-label">❌ Defeitos</label>
+                                <textarea id="flaws" class="ficha-personality-textarea" placeholder="Defeitos..."></textarea>
+                            </div>
+                        </div>
+                        <div class="features-area">
+                            <label class="ficha-personality-label">🌠 Características e Habilidades</label>
+                            <textarea id="features" class="ficha-personality-textarea ficha-large-textarea" placeholder="Habilidades especiais, talentos..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="merged-section">
+                    <div class="ficha-section-dark resizable">
+                        <h2 class="ficha-section-title-dark">🎒 Equipamento</h2>
+                        <textarea id="equipment" class="ficha-personality-textarea ficha-large-textarea" placeholder="Itens, armas, armaduras..."></textarea>
+                    </div>
+                    <div class="ficha-section-dark resizable">
+                        <h2 class="ficha-section-title-dark">📝 Anotações Gerais</h2>
+                        <textarea id="notes" class="ficha-personality-textarea ficha-large-textarea" placeholder="Histórico, objetivos, anotações..."></textarea>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ===== ABA DIÁRIO DE BORDO ===== -->
+            <div id="diario" class="tab-content">
+                <div class="whiteboard-header">
+                    <div class="whiteboard-pages" id="wb-pages-list">
+                    </div>
+                    <div class="whiteboard-controls">
+                        <button onclick="addWbPage()">+ Nova Página</button>
+                        <button onclick="renameCurrentWbPage()">✏️ Renomear</button>
+                        <button onclick="showWbThemeMenu(event)">🌓 Tema</button>
+                        <button class="destructive" onclick="deleteWbPage()">🗑️ Excluir Página</button>
+                    </div>
+                    <div style="position:absolute; bottom:15px; right:15px; display:flex; gap:8px; z-index:100; align-items:center;">
+                        <span id="wb-zoom-label" style="font-size:11px; color:#94a3b8; min-width:38px; text-align:center;">100%</span>
+                        <button onclick="wbZoomOut()" style="width:36px; height:36px; padding:0; font-size:16px; border-radius:50%; background:var(--card-bg); border:1px solid var(--border-color); color:var(--text-color);" title="Diminuir zoom">−</button>
+                        <button onclick="wbZoomIn()" style="width:36px; height:36px; padding:0; font-size:16px; border-radius:50%; background:var(--card-bg); border:1px solid var(--border-color); color:var(--text-color);" title="Aumentar zoom">+</button>
+                        <button onclick="wbResetCamera()" style="width:36px; height:36px; padding:0; font-size:14px; border-radius:50%; background:var(--card-bg); border:1px solid var(--border-color); color:var(--text-color);" title="Resetar câmera">⤢</button>
+                        <button id="wb-pan-btn" onclick="wbTogglePanMode()" style="width:36px; height:36px; padding:0; font-size:16px; border-radius:50%; background:var(--card-bg); border:1px solid var(--border-color); color:var(--text-color);" title="Modo Pan (arrastar câmera) — ou segure Espaço">✋</button>
+                    </div>
+                </div>
+                <div id="whiteboard-container" oncontextmenu="showWbMenu(event)">
+                </div>
+            </div>
+
+            <div id="wb-theme-menu">
+                <div style="padding:4px 5px 8px; font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Personalizar Fundo</div>
+                <div class="wb-menu-item" onclick="wbToggleGrid()">🔳 Alternar Grade</div>
+                <div class="wb-menu-item" onclick="document.getElementById('wb-bg-color-input').click()" style="display:flex; align-items:center; gap:8px;">
+                    <span id="wb-bg-color-preview" style="display:inline-block; width:16px; height:16px; border-radius:3px; border:1px solid #555; background:var(--bg-color);"></span>
+                    Cor do Fundo
+                </div>
+                <input type="color" id="wb-bg-color-input" style="display:none;" oninput="wbChangeBgColor(this.value)">
+                <hr class="wb-menu-separator">
+                <div class="wb-menu-item" onclick="toggleWbTheme()">🌓 Tema Escuro/Claro</div>
+            </div>
+            <div id="wb-context-menu">
+                <div class="wb-menu-item" onclick="addWbElement('text')">🔤 Texto</div>
+                <div class="wb-menu-item" onclick="addWbElement('note')">📝 Nota Adesiva</div>
+                <div class="wb-menu-item" onclick="addWbElement('image')">🖼️ Imagem</div>
+                <div class="wb-menu-item" onclick="startLineMode()">➖ Linha</div>
+                <div class="wb-menu-item" onclick="showShapeSubmenu(event)">🔷 Formas ▶</div>
+                <div class="wb-menu-item" onclick="wbShowMarkerMenu(event)">📍 Marcadores ▶</div>
+                <hr class="wb-menu-separator">
+                <div class="wb-menu-item" id="wb-delete-item" style="display:none;" onclick="deleteWbElement()">❌ Excluir Selecionado</div>
+            </div>
+
+            <div id="wb-shape-submenu" style="position:fixed; display:none; background:var(--card-bg); border:1px solid var(--border-color); border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:2100; padding:5px 0; min-width:160px;">
+                <div style="padding:4px 15px 2px; font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Espessura</div>
+                <div style="display:flex; align-items:center; gap:8px; padding:4px 15px 8px;">
+                    <input type="range" id="wb-shape-size" min="1" max="20" value="2" style="flex:1; accent-color:var(--accent-color);">
+                    <span id="wb-shape-size-label" style="font-size:12px; color:var(--text-color); min-width:24px;">2px</span>
+                </div>
+                <hr style="border:0; border-top:1px solid var(--border-color); margin:4px 0;">
+                <div class="wb-menu-item" onclick="addWbShape('circle')">&#9711; Círculo</div>
+                <div class="wb-menu-item" onclick="addWbShape('square')">&#9633; Quadrado</div>
+                <div class="wb-menu-item" onclick="addWbShape('rect')">&#9645; Retângulo</div>
+                <div class="wb-menu-item" onclick="addWbShape('triangle')">&#9651; Triângulo</div>
+            </div>
+
+            <div id="wb-element-menu">
+                <div class="wb-menu-item" id="wbem-title" style="color:var(--accent-color); font-weight:700; cursor:default;">Opções do Objeto</div>
+                <hr class="wb-menu-separator">
+                <div id="wbem-color-section">
+                    <div class="wb-menu-item" onclick="wbemOpenColorPicker()" style="display:flex; align-items:center; gap:8px;">
+                        <span id="wbem-color-preview" style="display:inline-block; width:16px; height:16px; border-radius:3px; border:1px solid #555; background:#ffffff;"></span>
+                        Mudar Cor
+                    </div>
+                    <input type="color" id="wbem-color-input" style="display:none; position:absolute;" oninput="wbemColorChange(this.value)" onchange="wbemColorChange(this.value)">
+                </div>
+                <div id="wbem-stroke-section" style="display:none;">
+                    <div style="padding: 4px 15px 2px; font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Espessura</div>
+                    <div class="wb-font-size-control">
+                        <input type="range" id="wbem-stroke-slider" min="1" max="20" value="2" oninput="wbemStrokeChange(this.value)">
+                        <span id="wbem-stroke-label">2px</span>
+                    </div>
+                </div>
+                <div id="wbem-font-section">
+                    <div style="padding: 4px 15px 2px; font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Tamanho da Fonte</div>
+                    <div class="wb-font-size-control">
+                        <input type="range" id="wbem-font-slider" min="8" max="72" value="16" oninput="wbemFontChange(this.value)">
+                        <span id="wbem-font-label">16px</span>
+                    </div>
+                </div>
+                <div id="wbem-style-section" style="display:none;">
+                    <div style="padding: 4px 15px 2px; font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Estilo do Texto</div>
+                    <div style="display:flex; gap:4px; padding:4px 15px 8px; flex-wrap:wrap;">
+                        <button id="wbem-bold-btn" onclick="wbemToggleStyle('bold')" title="Negrito" style="padding:3px 8px; font-size:13px; font-weight:700;">N</button>
+                        <button id="wbem-italic-btn" onclick="wbemToggleStyle('italic')" title="Itálico" style="padding:3px 8px; font-size:13px; font-style:italic;">I</button>
+                        <button id="wbem-strike-btn" onclick="wbemToggleStyle('strike')" title="Tachado" style="padding:3px 8px; font-size:13px; text-decoration:line-through;">S</button>
+                        <button id="wbem-mono-btn" onclick="wbemToggleStyle('mono')" title="Monoespaço" style="padding:3px 8px; font-size:13px; font-family:monospace;">M</button>
+                        <button onclick="wbemAddChecklist()" title="Adicionar item de checklist" style="padding:3px 8px; font-size:13px;">&#9744; Check</button>
+                    </div>
+                </div>
+                <hr class="wb-menu-separator">
+                <div class="wb-menu-item" onclick="wbDuplicateElement()">📋 Duplicar</div>
+                <div class="wb-menu-item" onclick="wbBringToFront()">⬆️ Trazer à Frente</div>
+                <div class="wb-menu-item" onclick="wbSendToBack()">⬇️ Enviar para Trás</div>
+                <div id="wb-rotation-section" style="display:none;">
+                    <div style="padding: 4px 15px 2px; font-size:11px; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Rotação</div>
+                    <div class="wb-font-size-control">
+                        <input type="range" id="wbem-rotation-slider" min="0" max="360" value="0" oninput="wbemRotationChange(this.value)">
+                        <span id="wbem-rotation-label">0°</span>
+                    </div>
+                </div>
+                
+                <hr class="wb-menu-separator">
+                <div class="wb-menu-item" onclick="deleteWbElementFromMenu()">❌ Excluir</div>
+            </div>
+
+            <input type="file" id="wb-image-upload" accept="image/*" style="display:none;" onchange="wbHandleImageUpload(event)">
+
+            <div id="grimorio" class="tab-content">
+            <div class="ficha-container">
+                <div class="grimorio-controls-bar">
+                    <h1 id="grimorio-title" contenteditable="true" class="grimorio-title-editable">📖 Grimório Arcano</h1>
+                    <div class="grimorio-controls-right">
+                        <button onclick="toggleEditMode()" id="editModeBtn">👁️ Modo Edição</button>
+                        <button onclick="resetAllSlots()">🔄 Restaurar Slots</button>
+                    </div>
+                </div>
+                <div id="sections-container"></div>
+                <button id="addSectionBtn" class="grimorio-add-section-btn" style="display:none;" onclick="addSpellSection()">+ Adicionar Categoria</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL CRIAR PERSONAGEM ===== -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title">✨ Novo Personagem</h2>
+            <div class="form-group">
+                <label>Nome do Personagem</label>
+                <input type="text" id="newCharName" placeholder="Ex: Aragorn">
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div class="form-group">
+                    <label>Classe</label>
+                    <input type="text" id="newCharClass" placeholder="Ex: Guerreiro">
+                </div>
+                <div class="form-group">
+                    <label>Nível</label>
+                    <input type="number" id="newCharLevel" value="1" min="1" max="20">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Foto (Opcional)</label>
+                <input type="file" id="newCharPhoto" accept="image/*">
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeCreateModal()">Cancelar</button>
+                <button style="background:var(--accent-color); color:var(--bg-color); border-color:var(--accent-color);" onclick="createNewCharacter()">Criar Personagem</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL MAGIA ===== -->
+    <div id="spellModal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title" id="spellModalTitle">Adicionar Magia</h2>
+            <input type="hidden" id="spellTarget">
+            <div class="form-group">
+                <label>Nome da Magia</label>
+                <input type="text" id="spellName" placeholder="Nome da magia">
+            </div>
+            <div class="form-group">
+                <label>Tipo / Cor</label>
+                <select id="spellClass" style="width:100%; padding:8px 12px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:6px; color:var(--text-color); font-family:inherit;">
+                    <option value="dano">Dano</option>
+                    <option value="cura">Cura</option>
+                    <option value="suporte">Suporte</option>
+                    <option value="util">Utilidade</option>
+                    <option value="controle">Controle</option>
+                    <option value="especial">Especial</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Descrição</label>
+                <textarea id="spellDesc" class="ficha-personality-textarea" placeholder="Descreva a magia..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Imagem (URL)</label>
+                <input type="text" id="spellImgUrl" placeholder="https://...">
+            </div>
+            <div class="form-group">
+                <label>Imagem (Arquivo)</label>
+                <input type="file" id="spellImgFile" accept="image/*">
+            </div>
+            <div class="form-group">
+                <label>Slots</label>
+                <div id="spellSlotsEditor" style="margin-bottom:8px;"></div>
+                <button class="btn-action" onclick="addSlotToSpell()">+ Adicionar Slot</button>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeSpellModal()">Cancelar</button>
+                <button style="background:var(--accent-color); color:var(--bg-color); border-color:var(--accent-color);" onclick="saveSpell()">Salvar Magia</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
